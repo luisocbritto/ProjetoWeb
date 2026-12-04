@@ -15,11 +15,11 @@ pip install -r requirements.txt
 # cria o .env com uma SECRET_KEY aleatória
 python -c "from django.core.management.utils import get_random_secret_key as g; open('.env','w').write(f'SECRET_KEY={g()}\nDEBUG=True\n')"
 
-python manage.py makemigrations terrasebritas
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py popular_dados     # dados de exemplo (opcional)
 python manage.py runserver
+python manage.py test             # testes automatizados
 ```
 
 Acesse http://127.0.0.1:8000 (no Windows, ative com `.venv\Scripts\activate`).
@@ -42,9 +42,9 @@ Acesse http://127.0.0.1:8000 (no Windows, ative com `.venv\Scripts\activate`).
 | Recurso | Endpoint | Métodos |
 |---|---|---|
 | Token JWT | `/api/v1/token/` | POST |
-| Obras | `/api/v1/obras/` | GET, POST, PUT, PATCH, DELETE |
+| Obras | `/api/v1/obras/` (filtros `status`, `cidade`, `busca`) | GET, POST, PUT, PATCH, DELETE |
 | Máquinas | `/api/v1/maquinas/` | GET |
-| Apontamentos | `/api/v1/apontamentos/` | GET, POST |
+| Apontamentos | `/api/v1/apontamentos/` (filtros `obra`, `maquina`) | GET, POST |
 
 ```bash
 # 1. obter o token
@@ -57,11 +57,13 @@ curl -X POST http://127.0.0.1:8000/api/v1/apontamentos/ \
      -d '{"obra": 1, "maquina": 1, "data_apontamento": "2026-11-12", "horimetro_final": 1300.0}'
 ```
 
+Listas paginadas (`count`, `next`, `previous`, `results`; `?page=2`).
+
 Códigos: 200, 201, 204, 400 (dados inválidos ou horímetro menor), 401 (sem token),
 404, 409 (obra com apontamentos não pode ser excluída).
 
 ## Publicação (Render)
 
-- Build: `./build.sh` · Start: `gunicorn projeto.wsgi:application`
-- Variáveis: `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`
+- Build: `bash build.sh` · Start: `gunicorn projeto.wsgi:application`
+- Variáveis: `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`, `PYTHON_VERSION`, `DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD` (conta de teste criada no build)
 - Com `DEBUG=False` o projeto força HTTPS e cookies seguros.

@@ -16,7 +16,8 @@ from django.db.models import Count, ProtectedError, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-from rest_framework import status, viewsets
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from rest_framework import serializers, status, viewsets
 from rest_framework.response import Response
 
 from .models import ApontamentoHoras, Cliente, Maquina, Obra
@@ -166,9 +167,29 @@ def buscar_cep(request):
 # alterar (PUT/PATCH) e excluir (DELETE). Exige login por JWT (settings.py).
 # =============================================================================
 
+@extend_schema_view(list=extend_schema(parameters=[  # aparece no Swagger
+    OpenApiParameter('status', str, enum=['EM_ANDAMENTO', 'PAUSADA', 'CONCLUIDA'], description='Filtra pelo status'),
+    OpenApiParameter('cidade', str, description='Cidade contém o texto'),
+    OpenApiParameter('busca', str, description='Nome da obra ou cidade contém o texto'),
+]))
 class ObraViewSet(viewsets.ModelViewSet):
     queryset = Obra.objects.all()
     serializer_class = ObraSerializer
+
+    def get_queryset(self):
+        # Filtros opcionais na URL: ?status=EM_ANDAMENTO&cidade=Goiânia&busca=jardins
+        obras = super().get_queryset()
+        params = self.request.query_params
+        status_obra = params.get('status')
+        if status_obra:
+            if status_obra not in dict(Obra.STATUS_CHOICES):
+                raise serializers.ValidationError({'status': 'Valor inválido.'})
+            obras = obras.filter(status=status_obra)
+        if params.get('cidade'):
+            obras = obras.filter(cidade__icontains=params['cidade'])
+        if params.get('busca'):
+            obras = obras.filter(Q(nome_obra__icontains=params['busca']) | Q(cidade__icontains=params['busca']))
+        return obras
 
     def destroy(self, request, *args, **kwargs):
         # Obra com apontamentos: responde 409 (conflito) em vez de erro 500
@@ -184,7 +205,22 @@ class MaquinaViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = MaquinaSerializer
 
 
+@extend_schema_view(list=extend_schema(parameters=[
+    OpenApiParameter('obra', int, description='Id da obra'),
+    OpenApiParameter('maquina', int, description='Id da máquina'),
+]))
 class ApontamentoViewSet(viewsets.ModelViewSet):
     queryset = ApontamentoHoras.objects.all()
     serializer_class = ApontamentoSerializer
     http_method_names = ['get', 'post']  # consulta e registra (a regra está no serializer)
+
+    def get_queryset(self):
+        # Filtros opcionais: ?obra=1&maquina=2
+        apontamentos = super().get_queryset()
+        for campo in ('obra', 'maquina'):
+            valor = self.request.query_params.get(campo)
+            if valor:
+                if not valor.isdigit():
+                    raise serializers.ValidationError({campo: 'Informe o número do id.'})
+                apontamentos = apontamentos.filter(**{f'{campo}_id': int(valor)})
+        return apontamentos
