@@ -119,8 +119,6 @@ A aplicação está publicada online e pode ser acessada para avaliação sem ne
 ### Acesso
 
 - **Link de acesso:** [https://asterraplanagem.onrender.com/login?next=/](https://asterraplanagem.onrender.com/login?next=/)
-- **Login:** `avaliador`
-- **Senha:** informada diretamente ao professor durante a avaliação/apresentação
 
 ### Passo a passo
 
