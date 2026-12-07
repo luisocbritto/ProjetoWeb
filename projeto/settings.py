@@ -74,6 +74,8 @@ STORAGES = {
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
 }
 
+WHITENOISE_ALLOW_ALL_ORIGINS = False
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # API REST: login por token JWT (ou sessão do navegador), só usuários autenticados
